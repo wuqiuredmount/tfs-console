@@ -1,0 +1,848 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MEGA2 文本学词频统计台 · 张一兵式文本学计量工作台</title>
+<style>
+:root{
+  --bg:#0e1116; --panel:#151a22; --panel2:#1b222c; --line:#26303d;
+  --fg:#e8edf4; --dim:#93a1b5; --dim2:#67788f;
+  --red:#c8492f; --red2:#e2674a; --gold:#c9a227; --teal:#3f8f86; --blue:#3f6f9f;
+  --serif:"Songti SC","Source Han Serif SC","Noto Serif SC",Georgia,"Times New Roman",serif;
+  --sans:-apple-system,"Segoe UI","Microsoft YaHei",system-ui,sans-serif;
+  --mono:"JetBrains Mono","Cascadia Mono",Consolas,monospace;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font-family:var(--sans);font-size:14px;line-height:1.6}
+a{color:var(--gold);text-decoration:none}
+header{padding:26px 30px 18px;border-bottom:1px solid var(--line);background:linear-gradient(180deg,#131821,#0e1116)}
+h1{font-family:var(--serif);font-size:26px;margin:0 0 6px;font-weight:600;letter-spacing:.5px}
+h1 .sub{font-size:13px;color:var(--dim);font-family:var(--sans);font-weight:400;margin-left:10px;letter-spacing:0}
+.meta{color:var(--dim);font-size:12.5px}
+.meta b{color:var(--fg);font-weight:600}
+.notice{padding:11px 30px;background:#1a1510;border-bottom:1px solid #3a2a20;color:#cbb07a;font-size:12.5px;line-height:1.75}
+.notice b{color:var(--red2);font-weight:600;margin-right:8px;letter-spacing:.06em}
+.kpis{display:flex;gap:26px;margin-top:14px;flex-wrap:wrap}
+.kpi{min-width:96px}
+.kpi .v{font-family:var(--serif);font-size:24px;line-height:1.1;color:var(--fg)}
+.kpi .k{font-size:11.5px;color:var(--dim2);letter-spacing:.08em}
+nav{display:flex;gap:2px;padding:0 30px;border-bottom:1px solid var(--line);background:var(--panel);position:sticky;top:0;z-index:9;overflow-x:auto}
+nav button{background:none;border:0;color:var(--dim);padding:13px 16px;font-size:13.5px;cursor:pointer;border-bottom:2px solid transparent;white-space:nowrap}
+nav button.on{color:var(--fg);border-bottom-color:var(--red2)}
+nav button:hover{color:var(--fg)}
+main{padding:24px 30px 60px;max-width:1440px}
+section{display:none}
+section.on{display:block}
+.grid{display:grid;gap:18px}
+.g2{grid-template-columns:1fr 1fr}
+.g3{grid-template-columns:1.4fr 1fr 1fr}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:4px;padding:16px 18px}
+.card h3{margin:0 0 4px;font-family:var(--serif);font-size:15.5px;font-weight:600}
+.card .hint{color:var(--dim2);font-size:12px;margin-bottom:12px}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{text-align:left;color:var(--dim);font-weight:500;font-size:11.5px;letter-spacing:.06em;padding:6px 8px;border-bottom:1px solid var(--line);text-transform:uppercase}
+td{padding:5px 8px;border-bottom:1px solid #1d242e;vertical-align:middle}
+tr:hover td{background:#182029}
+.num{font-family:var(--mono);font-size:12.5px;text-align:right;color:var(--dim)}
+.bar{height:5px;background:var(--red);border-radius:2px;min-width:2px}
+.q{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
+input,select{background:var(--panel2);border:1px solid var(--line);color:var(--fg);padding:7px 10px;border-radius:3px;font-size:13px;font-family:var(--sans)}
+input:focus,select:focus{outline:1px solid var(--teal)}
+button.btn{background:var(--panel2);border:1px solid var(--line);color:var(--fg);padding:7px 13px;border-radius:3px;cursor:pointer;font-size:13px}
+button.btn:hover{border-color:var(--teal);color:#fff}
+button.btn.pri{background:#27313f;border-color:#3a4a5e}
+canvas{width:100%;display:block}
+.small{font-size:12px;color:var(--dim2)}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--dim);margin-top:8px}
+.legend i{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:5px}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
+.chip{background:#232c38;border:1px solid #2f3b4a;color:var(--dim);padding:3px 9px;border-radius:11px;font-size:12px;cursor:pointer}
+.chip.on{background:#3a2a22;border-color:var(--red);color:#f3c9bb}
+.kwic{font-family:var(--serif);font-size:13.5px;line-height:1.9}
+.kwic .l{display:flex;gap:10px;border-bottom:1px solid #1d242e;padding:4px 0}
+.kwic .c{flex:1;color:#cfd8e4}
+.kwic .c b{color:var(--red2);font-weight:700}
+.kwic .loc{font-family:var(--mono);font-size:11px;color:var(--dim2);width:110px;flex:none;padding-top:3px}
+.tag{display:inline-block;font-size:11px;padding:1px 7px;border-radius:2px;border:1px solid var(--line);color:var(--dim)}
+.t1{background:#2a2018;border-color:#5c4326;color:#d9b678}
+.t2{background:#182427;border-color:#2f4a4d;color:#8fc0bc}
+.t4{background:#1d1f2b;border-color:#3a3f5c;color:#a8aede}
+footer{padding:18px 30px;border-top:1px solid var(--line);color:var(--dim2);font-size:11.5px}
+.err{color:#e08b6f}
+@media(max-width:980px){.g2,.g3{grid-template-columns:1fr}main,header{padding-left:16px;padding-right:16px}}
+</style>
+</head>
+<body>
+<header>
+  <h1>MEGA2 文本学词频统计台<span class="sub">tfs-console · 公开统计衍生层（正文区）</span></h1>
+  <div class="meta" id="meta">载入语料索引…</div>
+  <div class="kpis" id="kpis"></div>
+</header>
+<div class="notice"><b>说明</b>控制台未完善，其实用处不大，具体文本词频统计，可使用AI直接进入MEGA2数据库生成自己想要的东西。具体思路可借鉴张一兵老师的《回到马克思》。数据库目前收录文本有限</div>
+<nav>
+  <button class="on" data-t="overview">语料总览</button>
+  <button data-t="rank">词频榜</button>
+  <button data-t="concept">概念史曲线</button>
+  <button data-t="rupture">断裂检测</button>
+  <button data-t="glossary">术语索引</button>
+  <button data-t="network">思想构境网络</button>
+  <button data-t="version">版本比对</button>
+  <button data-t="kwic">全文检索（私有库）</button>
+  <button data-t="word">任意词统计 · 单词计量台</button>
+  <button data-t="data">数据与下载</button>
+</nav>
+<main>
+  <section id="overview" class="on">
+    <div class="grid g3">
+      <div class="card">
+        <h3>文本层级分布</h3>
+        <div class="hint">按 MEGA2 四部分划分：第I部分著作/文章/草稿、第II部分《资本论》及准备著作、第IV部分摘录笔记</div>
+        <table id="tierTable"></table>
+      </div>
+      <div class="card">
+        <h3>年代—体量</h3>
+        <div class="hint">每卷词次（万词）按起始年代分布</div>
+        <canvas id="cTime" height="260"></canvas>
+      </div>
+      <div class="card">
+        <h3>类符/形符比</h3>
+        <div class="hint">词汇丰富度（type-token ratio），越高表示用语越分散</div>
+        <canvas id="cTtr" height="260"></canvas>
+      </div>
+    </div>
+    <div class="card" style="margin-top:18px">
+      <h3>卷目清单</h3>
+      <div class="hint">共 <span id="volCount"></span> 个文献单元（含张一兵序言 2 篇） · 点击行可进入该卷词频</div>
+      <div style="max-height:420px;overflow:auto"><table id="volTable"></table></div>
+    </div>
+  </section>
+
+  <section id="rank">
+    <div class="card">
+      <h3>全库词频榜</h3>
+      <div class="hint">正文分区（body）统计；可按文本层级、年代、最小频次筛选</div>
+      <div class="q">
+        <select id="fPart"><option value="">全部层级</option><option value="1">第I部分 著作</option><option value="2">第II部分 资本论</option><option value="4">第IV部分 笔记</option></select>
+        <select id="fYear"><option value="">全部年代</option></select>
+        <input id="fMin" type="number" value="20" min="1" style="width:90px" title="最小频次">
+        <label class="small"><input type="checkbox" id="fLang"> 含英/法原版</label>
+        <input id="fTop" type="number" value="60" min="10" style="width:90px" title="显示条数">
+        <button class="btn pri" id="bRank">统计</button>
+      </div>
+      <table id="rankTable"></table>
+    </div>
+  </section>
+
+  <section id="concept">
+    <div class="card">
+      <h3>概念史曲线</h3>
+      <div class="hint">横轴为 5 年一档的写作年代（MEGA2 各卷文本所属时期），纵轴为每万词频次。用于观察概念在文本群中的兴起、峰值与消退。</div>
+      <div class="q"><input id="cIn" placeholder="输入词，逗号分隔，如 Mehrwert, Arbeit, Krise" style="flex:1;min-width:280px"><button class="btn pri" id="bCurve">绘制</button></div>
+      <div class="chips" id="cPreset"></div>
+      <canvas id="cCurve" height="380"></canvas>
+      <div class="legend" id="cLegend"></div>
+    </div>
+  </section>
+
+  <section id="rupture">
+    <div class="card">
+      <h3>断裂检测（话语转换峰值）</h3>
+      <div class="hint">张一兵在第三版序言中用人本主义关键词“从高值 25/150、27/99、0/16 突然降低为 0、0、0”来指认 1845 年的“断裂性峰值”。此处对所有受控术语做同样的事：取相邻两个年代档的相对频次比的对数，绝对值最大者即为该术语的断裂点。</div>
+      <div class="q"><label class="small">最小频次 <input id="rMin" type="number" value="150" min="1" style="width:80px"></label>
+        <label class="small">显示前 <input id="rTop" type="number" value="40" min="5" style="width:70px"></label>
+        <button class="btn pri" id="bRupt">计算</button></div>
+      <table id="ruptTable"></table>
+    </div>
+  </section>
+
+  <section id="glossary">
+    <div class="card">
+      <h3>文本学术语索引（中德对照）</h3>
+      <div class="hint">按“文本学方法层—构境话语层—经济学范畴层—哲学社会理论层—人物学派层”五类编排；频次为正文分区合计。零频次本身即是发现：元层面的文本学术语并不出现在马克思的文本中。</div>
+      <div class="q"><input id="gFilter" placeholder="筛选术语（德文/中文）" style="width:260px"><span class="small" id="gCount"></span></div>
+      <table id="glossTable"></table>
+    </div>
+  </section>
+
+  <section id="network">
+    <div class="card">
+      <h3>思想构境网络（术语共现）</h3>
+      <div class="hint">节点为术语，边为同页共现次数（阈值可调）。核心—边缘结构可视作特定文本群“思想构境”的计量近似。</div>
+      <div class="q">
+        <select id="nPart"><option value="">全部</option><option value="1">第I部分</option><option value="2">第II部分</option><option value="4">第IV部分</option></select>
+        <label class="small">共现阈值 <input id="nMin" type="number" value="12" min="2" style="width:80px"></label>
+        <button class="btn pri" id="bNet">重绘</button>
+      </div>
+      <canvas id="cNet" height="520"></canvas>
+    </div>
+  </section>
+
+  <section id="version">
+    <div class="card">
+      <h3>《资本论》第一卷版本比对（文本发生学）</h3>
+      <div class="hint">德文第一版（II/5）、第二版（II/6）、第三版（II/8）、第四版（II/10）、法文版（II/7）、英文版（II/9）之间词汇层面的对数似然关键性。G² 越大，差异越显著。</div>
+      <div class="q">
+        <select id="vA"></select><span class="small">对比</span><select id="vB"></select>
+        <button class="btn pri" id="bCmp">比对</button>
+        <span class="small" id="cmpInfo"></span>
+      </div>
+      <div class="grid g2">
+        <div><h3 style="font-size:13px;color:var(--red2)">A 中显著偏高</h3><table id="cmpA"></table></div>
+        <div><h3 style="font-size:13px;color:var(--teal)">B 中显著偏高</h3><table id="cmpB"></table></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="kwic">
+    <div class="card">
+      <h3>全文检索（KWIC，需自备私有库）</h3>
+      <div class="hint">公开仓库只含统计计数，不含 MEGA2 原文，因此本页不在线提供语境检索。若你在本机持有完整私有库，可在其中运行 <code>python tools/tfs.py serve</code>，再打开 <code>http://127.0.0.1:8765/</code> 使用完整 KWIC 与页序分析。</div>
+      <div class="grid g2" style="margin-top:10px">
+        <div>
+          <h3 style="font-size:13px;color:var(--gold)">为什么不下发原文</h3>
+          <p class="small">MEGA2 影印本仍在著作权保护期内。公开仓库仅分发词频、共现等统计衍生数据，避免原文再分发风险；这也是数据库只保留 <code>term_freq / cooc / bigram</code> 等计数表的原因。</p>
+        </div>
+        <div>
+          <h3 style="font-size:13px;color:var(--teal)">公开层能做什么</h3>
+          <p class="small">任意词的绝对次数、每万词密度、分部/年代/分卷分布均可在线查询；“单词计量台”首次查询会按需加载约 13 MB 的统计库，之后本页不再请求网络。</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="word">
+    <div class="card">
+      <h3>单词计量台 · 全库总量与分布</h3>
+      <div class="hint">输入任意德文词形——单数、复数、复合词、旧拼写皆可。浏览器内按统一归一化口径查库（ß→ss、Werth→Wert、-niß→-nis、Waaren→Ware 已归并），并给出同前缀词形以备核对。首次查询按需加载约 13 MB 统计库，之后不再联网；也可先用 <a href="../data/tfs-public.sqlite" download>下载 SQLite</a> 本地查询。</div>
+      <div class="q">
+        <input id="wTerm" placeholder="任意德文词，如 Produktionsverhältnisse" style="width:300px">
+        <button class="btn pri" id="bWord">统计</button>
+        <span class="small" id="wHint">回车即查</span>
+      </div>
+      <div id="wordNote" class="small"></div>
+      <div id="wordSum" class="kpis" style="margin:10px 0 4px"></div>
+      <div class="chips" id="wordVar"></div>
+    </div>
+
+    <div class="grid g2" style="margin-top:18px">
+      <div class="card">
+        <h3>分部构成</h3>
+        <div class="hint">按 MEGA2 四个部分（第I/II/IV部分 + 序言）汇总；右侧为各占该词总次数的比重</div>
+        <canvas id="wPartCv" height="190"></canvas>
+        <div class="legend" id="wPartLg"></div>
+      </div>
+      <div class="card">
+        <h3>年代分布</h3>
+        <div class="hint">按各卷写作年代取十年档；柱高为每万词密度，柱顶数字为绝对次数（密度才可跨体量比较）</div>
+        <canvas id="wDecCv" height="190"></canvas>
+      </div>
+    </div>
+
+    <div class="card" style="margin-top:18px">
+      <h3>分卷分布</h3>
+      <div class="hint">每个 MEGA2 卷即一部独立文本单元。可切换排序口径：绝对次数、每万词密度、占该词总次数比重</div>
+      <div class="q">
+        <select id="wSort"><option value="n">按绝对次数</option><option value="per10k">按每万词密度</option><option value="share">按占该词比重</option></select>
+        <select id="wTopN"><option value="10">前 10 卷</option><option value="20" selected>前 20 卷</option><option value="40">前 40 卷</option><option value="99">全部命中卷</option></select>
+        <button class="btn" id="bCsv">导出 CSV（全部分卷）</button>
+        <span class="small" id="wVolNote"></span>
+      </div>
+      <canvas id="wVolCv" height="320"></canvas>
+      <div style="max-height:340px;overflow:auto;margin-top:12px"><table id="wordVol"></table></div>
+    </div>
+
+    <div class="card" style="margin-top:18px">
+      <h3>口径与限度</h3>
+      <div class="hint">公开层只保留正文区（body）词频，不含前言、附录与资料卷，也不含页级原文，因此无法在线还原“页序密度”与“章节切分”；分卷分布即最细粒度。正文词次合计 6,982,663，占全库 9,616,925 的 72.6%。</div>
+      <p class="small">分词口径：德语历史拼写归并（Werth→Wert、Prozeß→Prozess、Waaren→Ware、-thum→-tum、-niß→-nis），停用词剔除，同形异义词（Sein/Waren/Werden 等）只保留非句首大写形态。II/7 法文版、II/9 英文版按同一规则切词，跨语种比较仅供参考。</p>
+    </div>
+  </section>
+
+  <section id="data">
+    <div class="grid g2">
+      <div class="card">
+        <h3>下载</h3>
+        <div class="hint">全部数据由本机私有全库裁剪生成，只含统计衍生物。</div>
+        <table>
+          <tr><th>文件</th><th class="num">体积</th><th>说明</th></tr>
+          <tr><td><a href="../data/tfs-public.sqlite" download>tfs-public.sqlite</a></td><td class="num">42.5 MB</td><td>SQLite 公开库（7 表）</td></tr>
+          <tr><td><a href="../data/tfs-public.sqlite.gz" download>tfs-public.sqlite.gz</a></td><td class="num">13.3 MB</td><td>前端按需加载的压缩库</td></tr>
+          <tr><td><a href="../data/terms.json" download>terms.json</a></td><td class="num">7.4 KB</td><td>105 条中德术语表</td></tr>
+          <tr><td><a href="../data/exports/术语矩阵.csv" download>术语矩阵.csv</a></td><td class="num">18 KB</td><td>术语 × 卷 每万词矩阵</td></tr>
+          <tr><td><a href="../db/schema.sql" download>schema.sql</a></td><td class="num">2 KB</td><td>建表语句</td></tr>
+        </table>
+      </div>
+      <div class="card">
+        <h3>公开库范围</h3>
+        <div class="hint">七个数据表，57 个文献单元，595,691 条正文词频记录。</div>
+        <table id="dataStat"></table>
+      </div>
+    </div>
+    <div class="card" style="margin-top:18px">
+      <h3>引用与许可</h3>
+      <p class="small">代码 MIT；统计衍生数据 CC BY-NC 4.0，仅限研究与教学使用。MEGA2 影印本著作权属原出版者（Dietz Verlag / 国际马恩全集编辑委员会），本仓库不包含原文。方法论参照张一兵《回到马克思》第四版序言所标示的文本学路径。</p>
+      <p class="small">建议引用：wuqiuredmount. <i>tfs-console: MEGA2 文本学词频统计台</i>. GitHub, 2026. https://github.com/wuqiuredmount/tfs-console</p>
+    </div>
+  </section>
+</main>
+<footer>语料：MEGA2（Marx-Engels-Gesamtausgabe）第I/II/IV部分影印本 · 转换：文字层提取 + MinerU OCR · 公开层仅含统计计数与元数据</footer>
+<script src="data.js"></script>
+<script src="compare.js"></script>
+<script>
+const D = window.TFS || {docs:[],terms:[],matrix:{},timeline:{},cooc:[],totals:{}};
+const $ = s=>document.querySelector(s);
+const fmt = n=>n.toLocaleString('en-US');
+const PALETTE=['#c8492f','#c9a227','#3f8f86','#3f6f9f','#a06fa8','#d98b4a','#8aa15a','#c46b8a'];
+const PART_COLOR={'1':'#c9a227','2':'#c8492f','4':'#a8aede'};
+const PART_SHORT={'1':'T1 著作/文章/草稿','2':'T2 资本论及手稿','4':'T3 摘录/笔记'};
+
+// ---------- 导航
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{
+  document.querySelectorAll('nav button').forEach(x=>x.classList.remove('on'));
+  document.querySelectorAll('section').forEach(x=>x.classList.remove('on'));
+  b.classList.add('on'); $('#'+b.dataset.t).classList.add('on');
+  if(b.dataset.t==='overview') drawOverview();
+  if(b.dataset.t==='network') drawNet();
+  if(b.dataset.t==='glossary') drawGlossary();
+  if(b.dataset.t==='rupture') drawRupture();
+  if(b.dataset.t==='concept') drawCurve();
+  if(b.dataset.t==='rank') drawRank();
+  if(b.dataset.t==='word'&&WD) renderVolChart();
+  if(b.dataset.t==='data') drawData();
+});
+
+// ---------- 总览
+function drawOverview(){
+  const t=D.totals||{};
+  $('#meta').innerHTML=`语料 <b>${t.vols||0}</b> 卷 · 总页数 <b>${fmt(t.pages||0)}</b> · 全库词次 <b>${fmt(t.tokens||0)}</b>（公开层仅正文区）· 生成于 ${D.generated||''}`;
+  $('#kpis').innerHTML=[[t.vols,'卷数（文本单元）'],[fmt(t.pages||0),'PDF 页'],[fmt(t.tokens||0),'全库词次（含资料）'],
+     [t.tokens&&t.pages?Math.round(t.tokens/t.pages).toLocaleString():'—','每页平均词次']]
+    .map(([v,k])=>`<div class="kpi"><div class="v">${v}</div><div class="k">${k}</div></div>`).join('');
+
+  // 层级
+  const byPart={};
+  D.docs.forEach(d=>{const p=byPart[d.part]=byPart[d.part]||{n:0,pg:0,tk:0,ty:0};p.n++;p.pg+=d.pages;p.tk+=d.tokens;p.ty+=d.types;});
+  $('#tierTable').innerHTML='<tr><th>层级</th><th class="num">卷</th><th class="num">页</th><th class="num">词次</th><th class="num">TTR</th></tr>'+
+    Object.entries(byPart).sort().map(([p,v])=>`<tr><td><span class="tag t${p}">${PART_SHORT[p]||p}</span></td>
+      <td class="num">${v.n}</td><td class="num">${fmt(v.pg)}</td><td class="num">${fmt(v.tk)}</td>
+      <td class="num">${v.tk?(v.ty/v.tk*100).toFixed(1)+'%':'—'}</td></tr>`).join('');
+
+  drawTimeChart(); drawTtrChart();
+  $('#volCount').textContent=D.docs.length;
+  $('#volTable').innerHTML='<tr><th>ID</th><th>标题</th><th class="num">年代</th><th class="num">页</th><th class="num">词次</th><th>层级</th><th>Markdown</th></tr>'+
+    D.docs.slice().sort((a,b)=>(a.part+String(a.vol).padStart(4,'0')).localeCompare(b.part+String(b.vol).padStart(4,'0')))
+    .map(d=>`<tr><td style="font-family:var(--mono);font-size:11.5px">${d.id}</td><td>${d.title}</td>
+      <td class="num">${d.y0||'?'}–${d.y1||'?'}</td><td class="num">${d.pages}</td><td class="num">${fmt(d.tokens)}</td>
+      <td><span class="tag t${d.part}">${d.part}</span></td><td class="small">${d.md}</td></tr>`).join('');
+}
+
+function axis(ctx,W,H,pad){ctx.strokeStyle='#26303d';ctx.fillStyle='#67788f';ctx.font='11px var(--mono)';ctx.beginPath();
+  ctx.moveTo(pad.l,pad.t);ctx.lineTo(pad.l,H-pad.b);ctx.lineTo(W-pad.r,H-pad.b);ctx.stroke();}
+
+function drawTimeChart(){
+  const c=$('#cTime'),W=c.clientWidth||c.parentElement.clientWidth||400,H=c.height,r=devicePixelRatio||1;
+  c.width=W*r;c.height=H*r;const x=c.getContext('2d');x.setTransform(r,0,0,r,0,0);x.clearRect(0,0,W,H);
+  const pad={l:34,r:10,t:10,b:26};
+  const yrs=D.docs.map(d=>d.y0).filter(Boolean);
+  if(!yrs.length){x.fillStyle='#67788f';x.fillText('无年代数据',20,40);return;}
+  const y0=Math.min(...yrs),y1=Math.max(...yrs)+1;
+  const maxT=Math.max(...D.docs.map(d=>d.tokens))/10000;
+  axis(x,W,H,pad);
+  D.docs.forEach(d=>{
+    if(!d.y0)return;
+    const px=pad.l+(d.y0-y0)/(y1-y0)*(W-pad.l-pad.r);
+    const h=Math.max(2,(d.tokens/10000)/maxT*(H-pad.t-pad.b));
+    x.fillStyle=PART_COLOR[d.part]||'#888';x.globalAlpha=.75;
+    x.fillRect(px-2.5,H-pad.b-h,5,h);x.globalAlpha=1;
+  });
+  x.fillStyle='#67788f';x.font='10px var(--mono)';
+  for(let y=Math.ceil(y0/10)*10;y<=y1;y+=10){const px=pad.l+(y-y0)/(y1-y0)*(W-pad.l-pad.r);
+    x.fillText(y,px-8,H-8);x.strokeStyle='#1d242e';x.beginPath();x.moveTo(px,pad.t);x.lineTo(px,H-pad.b);x.stroke();}
+}
+
+function drawTtrChart(){
+  const c=$('#cTtr'),W=c.clientWidth||c.parentElement.clientWidth||400,H=c.height,r=devicePixelRatio||1;
+  c.width=W*r;c.height=H*r;const x=c.getContext('2d');x.setTransform(r,0,0,r,0,0);x.clearRect(0,0,W,H);
+  const data=D.docs.filter(d=>d.tokens>1000).map(d=>({id:d.id,part:d.part,v:d.types/d.tokens*100}));
+  const max=Math.max(...data.map(d=>d.v),10);
+  const pad={l:34,r:10,t:10,b:26};axis(x,W,H,pad);
+  const bw=(W-pad.l-pad.r)/Math.max(data.length,1);
+  data.forEach((d,i)=>{const h=d.v/max*(H-pad.t-pad.b);
+    x.fillStyle=PART_COLOR[d.part]||'#888';x.globalAlpha=.7;
+    x.fillRect(pad.l+i*bw,H-pad.b-h,Math.max(1,bw-1),h);x.globalAlpha=1;});
+  x.fillStyle='#67788f';x.font='10px var(--mono)';
+  x.fillText(max.toFixed(1)+'%',2,pad.t+8);x.fillText('0',2,H-pad.b-2);
+}
+
+// ---------- 词频榜
+function aggRank(part,year,min,top){
+  const withOther=$('#fLang')&&$('#fLang').checked;
+  const sel=new Set(D.docs.filter(d=>(!part||d.part===part)&&(!year||(d.y0&&String(d.y0)===year))&&(withOther||d.lang==='de')).map(d=>d.id));
+  const out=[];
+  D.terms.forEach(t=>{
+    let n=0,df=0;
+    for(const k in D.matrix[t.w]||{}) if(sel.has(k)){n+=D.matrix[t.w][k]*((D.docs.find(d=>d.id===k)||{}).tokens||0)/10000|0;df++;}
+    if(n>=min) out.push({w:t.w,n,df});
+  });
+  return out.sort((a,b)=>b.n-a.n).slice(0,top);
+}
+function drawRank(){
+  const part=$('#fPart').value,year=$('#fYear').value,min=+$('#fMin').value||1,top=+$('#fTop').value||60;
+  const rows=aggRank(part,year,min,top),max=rows[0]?rows[0].n:1;
+  $('#rankTable').innerHTML='<tr><th class="num">#</th><th>词</th><th class="num">频次</th><th class="num">卷数</th><th style="width:38%">分布</th></tr>'+
+    rows.map((r,i)=>`<tr><td class="num">${i+1}</td><td style="font-family:var(--serif);font-size:14px">${r.w}</td>
+      <td class="num">${fmt(r.n)}</td><td class="num">${r.df}</td>
+      <td><div class="bar" style="width:${r.n/max*100}%"></div></td></tr>`).join('');
+}
+
+// ---------- 概念史
+function drawCurve(){
+  const c=$('#cCurve'),W=c.clientWidth||c.parentElement.clientWidth||900,H=c.height,r=devicePixelRatio||1;
+  c.width=W*r;c.height=H*r;const x=c.getContext('2d');x.setTransform(r,0,0,r,0,0);x.clearRect(0,0,W,H);
+  const terms=$('#cIn').value.split(/[,，\s]+/).filter(Boolean).map(s=>s.toLowerCase());
+  const years=[...new Set(Object.values(D.timeline).flatMap(o=>Object.keys(o)))].map(Number).sort((a,b)=>a-b);
+  const pad={l:44,r:12,t:14,b:30};
+  if(!terms.length||!years.length){x.fillStyle='#67788f';x.fillText('请输入词并回车',20,40);return;}
+  let max=1;terms.forEach(t=>{const o=D.timeline[t]||{};Object.values(o).forEach(v=>max=Math.max(max,v));});
+  axis(x,W,H,pad);
+  x.font='10px var(--mono)';
+  for(let i=0;i<=4;i++){const yy=pad.t+(H-pad.t-pad.b)*i/4;x.fillStyle='#67788f';
+    x.fillText(Math.round(max*(1-i/4)).toLocaleString(),2,yy+4);
+    x.strokeStyle='#1d242e';x.beginPath();x.moveTo(pad.l,yy);x.lineTo(W-pad.r,yy);x.stroke();}
+  const X=y=>pad.l+(y-years[0])/((years[years.length-1]-years[0])||1)*(W-pad.l-pad.r);
+  const Y=v=>H-pad.b-(v/max)*(H-pad.t-pad.b);
+  terms.forEach((t,i)=>{
+    const o=D.timeline[t]||{},col=PALETTE[i%PALETTE.length];
+    x.strokeStyle=col;x.lineWidth=2;x.beginPath();let started=false;
+    years.forEach(y=>{const v=o[String(y)];if(v===undefined)return;
+      const px=X(y),py=Y(v);started?x.lineTo(px,py):(x.moveTo(px,py),started=true);});
+    x.stroke();
+    x.fillStyle=col;years.forEach(y=>{const v=o[String(y)];if(v===undefined)return;
+      x.beginPath();x.arc(X(y),Y(v),2.6,0,7);x.fill();});
+  });
+  x.fillStyle='#67788f';
+  years.forEach((y,i)=>{if(i%2===0)x.fillText(y+'s',X(y)-10,H-10);});
+  $('#cLegend').innerHTML=terms.map((t,i)=>`<span><i style="background:${PALETTE[i%PALETTE.length]}"></i>${t}</span>`).join('');
+}
+
+// ---------- 断裂检测
+function drawRupture(){
+  const minN=+$('#rMin').value||1, top=+$('#rTop').value||40;
+  const rows=[];
+  Object.keys(D.timeline||{}).forEach(t=>{
+    const o=D.timeline[t]||{};
+    const ys=Object.keys(o).map(Number).sort((a,b)=>a-b);
+    if(ys.length<4)return;
+    const tot=ys.reduce((s,y)=>s+(o[String(y)]||0),0);
+    if(tot<minN)return;
+    for(let i=1;i<ys.length;i++){
+      const a=o[String(ys[i-1])]||0,b=o[String(ys[i])]||0;
+      if(a+b<minN)continue;
+      const r=Math.log2((b+0.5)/(a+0.5));
+      rows.push({t,from:ys[i-1],to:ys[i],a,b,r,drop:b<a});
+    }
+  });
+  rows.sort((x,y)=>Math.abs(y.r)-Math.abs(x.r));
+  const max=Math.abs(rows[0]?.r||1);
+  $('#ruptTable').innerHTML='<tr><th>术语</th><th>区间</th><th class="num">前（每万词）</th><th class="num">后</th><th class="num">倍数</th><th style="width:26%">强度</th></tr>'+
+   rows.slice(0,top).map(x=>{
+     const k=Math.pow(2,x.r);
+     const col=x.drop?'var(--teal)':'var(--red)';
+     return `<tr><td style="font-family:var(--serif)">${x.t}</td>
+       <td class="num">${x.from}→${x.to}</td><td class="num">${x.a.toFixed(1)}</td>
+       <td class="num">${x.b.toFixed(1)}</td>
+       <td class="num" style="color:${col}">${k>1?'↑':'↓'}${k>1?k.toFixed(1):(1/k).toFixed(1)}×</td>
+       <td><div class="bar" style="width:${Math.abs(x.r)/max*100}%;background:${col}"></div></td></tr>`;
+   }).join('');
+}
+
+// ---------- 术语索引
+function drawGlossary(){
+  const q=($('#gFilter').value||'').toLowerCase();
+  const max=Math.max(...(D.glossary||[]).map(t=>t.n),1);
+  let html='',shown=0;
+  (D.glossaryCats||[]).forEach(cat=>{
+    const items=(D.glossary||[]).filter(t=>t.cat===cat.id&&(!q||t.de.includes(q)||t.zh.includes(q)));
+    if(!items.length)return;
+    shown+=items.length;
+    html+=`<tr><td colspan="5" style="padding-top:14px;border-bottom:1px solid var(--line)">
+      <span class="tag">${cat.zh}</span> <span class="small">${cat.desc}</span></td></tr>`;
+    items.sort((a,b)=>b.n-a.n).forEach(t=>{
+      const pos=t.pos||0, neg=t.neg||0, tot=pos+neg;
+      html+=`<tr><td style="font-family:var(--serif);font-size:13.5px;width:22%">${t.de}</td>
+        <td style="width:20%">${t.zh}</td><td class="num" style="width:8%">${t.n?fmt(t.n):'0'}</td>
+        <td class="num" style="width:12%">${tot?`<span style="color:var(--red2)">${pos}</span> / <span style="color:var(--teal)">${neg}</span>`:'—'}</td>
+        <td style="width:34%"><div class="bar" style="width:${t.n/max*100}%;background:var(--teal)"></div></td></tr>`;
+    });
+  });
+  $('#glossTable').innerHTML='<tr><th>德文</th><th>中文</th><th class="num">频次</th><th class="num">正/负</th><th>相对量</th></tr>'+html;
+  $('#gCount').textContent=`${shown} 条`;
+}
+
+// ---------- 网络
+let netAnim=null;
+function drawNet(){
+  const c=$('#cNet'),W=c.clientWidth||c.parentElement.clientWidth||900,H=c.height,r=devicePixelRatio||1;
+  c.width=W*r;c.height=H*r;const x=c.getContext('2d');x.setTransform(r,0,0,r,0,0);
+  const part=$('#nPart').value,min=+$('#nMin').value||2;
+  const sel=new Set(D.docs.filter(d=>!part||d.part===part).map(d=>d.id));
+  // 用 matrix 近似：按卷内每万词相乘？改用后端 cooc 全库数据
+  const edges=(D.cooc||[]).filter(e=>e.n>=min).slice(0,220);
+  const nodes={};edges.forEach(e=>{nodes[e.a]=nodes[e.a]||{id:e.a,n:0};nodes[e.b]=nodes[e.b]||{id:e.b,n:0};
+    nodes[e.a].n+=e.n;nodes[e.b].n+=e.n;});
+  const list=Object.values(nodes);
+  if(!list.length){x.fillStyle='#67788f';x.fillText('无满足阈值的共现对，请调低阈值',20,40);return;}
+  const maxN=Math.max(...list.map(n=>n.n));
+  list.forEach((n,i)=>{const a=i/list.length*Math.PI*2;
+    n.x=W/2+Math.cos(a)*(Math.min(W,H)/3.2);n.y=H/2+Math.sin(a)*(Math.min(W,H)/3.2);n.vx=0;n.vy=0;});
+  const idx={};list.forEach((n,i)=>idx[n.id]=i);
+  let step=0;
+  function tick(){
+    step++;
+    for(let i=0;i<list.length;i++)for(let j=i+1;j<list.length;j++){
+      const a=list[i],b=list[j];let dx=b.x-a.x,dy=b.y-a.y,d2=dx*dx+dy*dy||1;
+      const f=2600/d2;const d=Math.sqrt(d2);
+      const fx=dx/d*f,fy=dy/d*f;a.vx-=fx;a.vy-=fy;b.vx+=fx;b.vy+=fy;}
+    edges.forEach(e=>{const a=list[idx[e.a]],b=list[idx[e.b]];if(!a||!b)return;
+      const dx=b.x-a.x,dy=b.y-a.y,d=Math.hypot(dx,dy)||1,f=(d-110)*0.012;
+      a.vx+=dx/d*f;a.vy+=dy/d*f;b.vx-=dx/d*f;b.vy-=dy/d*f;});
+    list.forEach(n=>{n.vx+=(W/2-n.x)*0.0015;n.vy+=(H/2-n.y)*0.0015;
+      n.vx*=0.82;n.vy*=0.82;n.x+=n.vx;n.y+=n.vy;
+      n.x=Math.max(30,Math.min(W-40,n.x));n.y=Math.max(24,Math.min(H-24,n.y));});
+    x.clearRect(0,0,W,H);
+    edges.forEach(e=>{const a=list[idx[e.a]],b=list[idx[e.b]];if(!a||!b)return;
+      x.strokeStyle='rgba(120,145,175,'+(0.06+e.n/Math.max(...edges.map(q=>q.n))*0.5)+')';
+      x.lineWidth=0.6+e.n/120;x.beginPath();x.moveTo(a.x,a.y);x.lineTo(b.x,b.y);x.stroke();});
+    list.forEach(n=>{const rr=3+Math.sqrt(n.n/maxN)*13;
+      x.beginPath();x.arc(n.x,n.y,rr,0,7);
+      x.fillStyle=n.n/maxN>0.5?'#c8492f':'#3f8f86';x.globalAlpha=.85;x.fill();x.globalAlpha=1;
+      x.fillStyle='#cfd8e4';x.font=(rr>9?'12px':'10.5px')+' var(--serif)';x.textAlign='center';
+      x.fillText(n.id,n.x,n.y-rr-4);x.textAlign='left';});
+    if(step<420)netAnim=requestAnimationFrame(tick);
+  }
+  cancelAnimationFrame(netAnim);tick();
+}
+
+// ---------- 版本比对（静态预计算）
+function initCmp(){
+  const ids=['MEGA2-2/5','MEGA2-2/6','MEGA2-2/7','MEGA2-2/8','MEGA2-2/9','MEGA2-2/10'];
+  const eds=D.docs.filter(d=>ids.includes(d.id));
+  const opts=(eds.length?eds:D.docs.slice(0,2)).map(d=>`<option value="${d.id}">${d.id} ${d.title.slice(0,26)}</option>`).join('');
+  $('#vA').innerHTML=opts;$('#vB').innerHTML=opts;
+  $('#vB').selectedIndex=Math.min(1,(eds.length||2)-1);
+}
+function runCmp(){
+  const a=$('#vA').value,b=$('#vB').value;
+  const j=(window.TFS_COMPARE||{})[a+'|'+b];
+  if(j){
+    renderCmp('#cmpA',j.topA,'var(--red2)');renderCmp('#cmpB',j.topB,'var(--teal)');
+    $('#cmpInfo').textContent=`A 正文词次 ${fmt(j.na)} · B 正文词次 ${fmt(j.nb)} · 对数似然 G²`;
+  }else{
+    $('#cmpInfo').innerHTML='<span class="err">该组合无预计算数据</span>';
+    renderCmp('#cmpA',staticCmp(a,b,1),'var(--red2)');renderCmp('#cmpB',staticCmp(a,b,-1),'var(--teal)');
+  }
+  function renderCmp(sel,rows,col){
+    $(sel).innerHTML='<tr><th>词</th><th class="num">G²</th><th class="num">每万词</th></tr>'+
+      (rows||[]).map(r=>`<tr><td style="font-family:var(--serif)">${r.w}</td><td class="num">${r.g2.toFixed(1)}</td><td class="num" style="color:${col}">${r.per10k.toFixed(1)}</td></tr>`).join('');
+  }
+}
+function staticCmp(a,b,sign){
+  const A=D.matrix;const out=[];
+  for(const w in A){const va=(A[w]||{})[a],vb=(A[w]||{})[b];if(va==null||vb==null)continue;
+    if(sign>0&&va>vb*1.35)out.push({w,g2:Math.abs(va-vb),per10k:va});
+    if(sign<0&&vb>va*1.35)out.push({w,g2:Math.abs(va-vb),per10k:vb});}
+  return out.sort((p,q)=>q.g2-p.g2).slice(0,25);
+}
+
+// ---------- 单词计量台
+const PART_C={'0':'#8aa15a','1':'#c9a227','2':'#c8492f','3':'#3f6f9f','4':'#a8aede'};
+const PART_S={'0':'序言','1':'第I部分 著作','2':'第II部分 资本论','3':'第III部分 书信','4':'第IV部分 笔记'};
+const FONT='-apple-system,"Segoe UI","Microsoft YaHei",sans-serif';
+const MONO='"Cascadia Mono",Consolas,monospace';
+let WD=null,WTERM='',DB=null,DBLOAD=null,DOCBODY={};
+
+// 与 build_stats.norm_token 一致的查询归一化
+const NORM={'werth':'wert','werths':'werts','werthe':'werte','waare':'ware','waaren':'ware',
+  'theil':'teil','theils':'teils','thun':'tun','thut':'tut','oekonomie':'ökonomie',
+  'process':'prozess','processe':'prozesse','prozeß':'prozess','eigenthum':'eigentum',
+  'eigenthümer':'eigentümer','nothwendig':'notwendig','nöthig':'nötig','hülfe':'hilfe'};
+const NSUF=[['werths','werts'],['werth','wert'],['theils','teils'],['theil','teil'],
+  ['thums','tums'],['thum','tum'],['niss','nis']];
+const HOMO=new Set(['sein','waren','werden','wollen','können','sollen','müssen','weg']);
+function normQ(s){
+  let t=(s||'').trim().toLowerCase().replace(/ß/g,'ss');
+  t=t.replace(/^[^a-zäöüçéèàâêîôûœ]+|[^a-zäöüçéèàâêîôûœ]+$/g,'');
+  t=NORM[t]||t;
+  for(const [a,b] of NSUF) if(t.endsWith(a)) return t.slice(0,-a.length)+b;
+  return t;
+}
+function loadScript(src){
+  return new Promise((ok,no)=>{const s=document.createElement('script');s.src=src;
+    s.onload=ok;s.onerror=()=>no(new Error('无法加载 '+src));document.head.appendChild(s);});
+}
+function ensureDB(){
+  if(DB) return Promise.resolve(DB);
+  if(DBLOAD) return DBLOAD;
+  DBLOAD=(async()=>{
+    const note=document.getElementById('wordNote');
+    if(note) note.textContent='首次查询：载入统计库（约 13 MB）…';
+    await loadScript('vendor/sql-wasm.js');
+    const SQL=await initSqlJs({locateFile:f=>'vendor/'+f});
+    const r=await fetch('../data/tfs-public.sqlite.gz');
+    if(!r.ok) throw new Error('统计库下载失败（HTTP '+r.status+'）');
+    const buf=await r.arrayBuffer();
+    let bytes;
+    if('DecompressionStream' in window){
+      const ds=new DecompressionStream('gzip');
+      const st=new Response(new Blob([buf]).stream().pipeThrough(ds));
+      bytes=new Uint8Array(await st.arrayBuffer());
+    }else{
+      throw new Error('当前浏览器不支持 gzip 解压，请改用 Chrome/Edge/Firefox 新版本');
+    }
+    DB=new SQL.Database(bytes);
+    q('SELECT vol_id, body_tokens FROM doc_stats').forEach(x=>DOCBODY[x.vol_id]=x.body_tokens||0);
+    return DB;
+  })().catch(e=>{DBLOAD=null;throw e;});
+  return DBLOAD;
+}
+function q(sql,params){
+  const st=DB.prepare(sql);if(params)st.bind(params);
+  const out=[];while(st.step())out.push(st.getAsObject());st.free();return out;
+}
+function localDist(raw){
+  const key=normQ(raw);
+  const per={};
+  q("SELECT vol_id, n FROM term_freq WHERE term=?",[key]).forEach(r=>per[r.vol_id]=r.n);
+  const total=Object.values(per).reduce((a,b)=>a+b,0);
+  const totalTokens=Object.values(DOCBODY).reduce((a,b)=>a+b,0);
+  const m={};D.docs.forEach(d=>m[d.id]=d);
+  const parts={},dec={},vols=[];
+  D.docs.forEach(d=>{
+    const p=String(d.part||'');
+    const o=parts[p]=parts[p]||{part:p,name:PART_S[p]||p,vols:0,hit:0,n:0,tokens:0};
+    const tk=DOCBODY[d.id]||0;o.vols++;o.tokens+=tk;
+    const n=per[d.id]||0;if(n){o.hit++;o.n+=n;}
+    if(d.y0){const y=Math.floor(d.y0/10)*10;const z=dec[y]=dec[y]||{y,n:0,tokens:0,vols:0,hit:0};
+      z.vols++;z.tokens+=tk;if(n){z.hit++;z.n+=n;}}
+  });
+  Object.values(parts).forEach(o=>{o.per10k=o.n/Math.max(o.tokens,1)*1e4;
+    o.share=total?o.n/total*100:0;});
+  Object.values(dec).forEach(o=>{o.per10k=o.n/Math.max(o.tokens,1)*1e4;});
+  Object.keys(per).forEach(vid=>{
+    const d=m[vid]||{},n=per[vid],tk=DOCBODY[vid]||0;
+    vols.push({id:vid,n,tokens:tk,per10k:n/Math.max(tk,1)*1e4,
+      share:total?n/total*100:0,part:String(d.part||''),y0:d.y0,y1:d.y1,
+      title:d.title||'',type:d.type||'',lang:d.lang});
+  });
+  vols.sort((a,b)=>b.n-a.n);
+  let variants=q("SELECT term, SUM(n) n FROM term_freq WHERE term LIKE ? GROUP BY term ORDER BY n DESC LIMIT 30",
+    [key.replace(/[%_]/g,'')+'%']).map(x=>({w:x.term,n:x.n}));
+  if(!variants.length){
+    variants=q("SELECT term, SUM(n) n FROM term_freq WHERE term LIKE ? GROUP BY term ORDER BY n DESC LIMIT 20",
+      ['%'+key.replace(/[%_]/g,'')+'%']).map(x=>({w:x.term,n:x.n}));
+  }
+  const best=vols.length?vols.slice().sort((a,b)=>b.per10k-a.per10k)[0]:null;
+  return {q:raw,norm:key,homograph:HOMO.has(key),
+    zones:{body:total,all:total,rest:0},total,total_tokens:totalTokens,
+    per10k:total/Math.max(totalTokens,1)*1e4,
+    parts:Object.keys(parts).sort().map(k=>parts[k]),
+    vols,decades:Object.keys(dec).map(Number).sort((a,b)=>a-b).map(y=>dec[y]),
+    best_vol:best,variants,hit_vols:Object.keys(per).length,all_vols:D.docs.length};
+}
+async function api(path){
+  const u=new URL(path,location.href);
+  if(u.pathname.endsWith('/api/dist')){
+    try{await ensureDB();}catch(e){
+      return {error:e.message||'统计库载入失败'};
+    }
+    return localDist(u.searchParams.get('q')||'');
+  }
+  if(u.pathname.endsWith('/api/pages')) return {error:'公开层不含页级原文，无法还原页序密度'};
+  if(u.pathname.endsWith('/api/raw')) return {error:'公开层不含原文'};
+  return null;
+}
+function cv2(id,H){
+  const cv=document.getElementById(id);if(!cv)return null;
+  const W=cv.clientWidth||(cv.parentElement&&cv.parentElement.clientWidth)||600,r=devicePixelRatio||1;
+  cv.width=W*r;cv.height=H*r;cv.style.height=H+'px';
+  const c=cv.getContext('2d');c.setTransform(r,0,0,r,0,0);c.clearRect(0,0,W,H);
+  return {c,W,H};
+}
+function ell(s,n){s=String(s==null?'':s);return s.length>n?s.slice(0,n-1)+'…':s;}
+
+// 横向条形：适合长德文标题
+function drawHBars(id,rows,opt){
+  opt=opt||{};
+  if(!rows.length){const g=cv2(id,70);if(g){g.c.fillStyle='#67788f';g.c.font='12px '+FONT;g.c.fillText('无数据',14,36);}return;}
+  const rowH=opt.rowH||22,gap=opt.gap||8,padT=4,padB=4;
+  const H=padT+padB+rows.length*(rowH+gap);
+  const g=cv2(id,H);if(!g)return;
+  const {c,W}=g,left=opt.left||118,right=opt.right||96;
+  const max=Math.max(...rows.map(r=>r.value),1),bw=Math.max(40,W-left-right);
+  rows.forEach((r,i)=>{
+    const y=padT+i*(rowH+gap);
+    c.fillStyle='#8b98ab';c.font='12px '+FONT;c.textAlign='right';
+    c.fillText(ell(r.label,opt.labelLen||14),left-8,y+rowH*0.75);
+    c.fillStyle='#1b222c';c.fillRect(left,y,bw,rowH);
+    const w=Math.max(2,r.value/max*bw);
+    c.fillStyle=r.color||'#c8492f';c.globalAlpha=.88;c.fillRect(left,y,w,rowH);c.globalAlpha=1;
+    c.fillStyle='#dbe3ee';c.font='11px '+MONO;c.textAlign='right';
+    c.fillText(r.txt||fmt(r.value),W-4,y+rowH*0.75);
+  });
+}
+
+// 纵向柱状：适合年代档、页序分箱
+function drawVCols(id,rows,opt){
+  opt=opt||{};
+  const H=opt.H||200,g=cv2(id,H);if(!g)return;
+  const {c,W}=g,pad={l:42,r:12,t:24,b:opt.twoLine?38:26};
+  if(!rows.length){c.fillStyle='#67788f';c.font='12px '+FONT;c.fillText('无数据',20,40);return;}
+  const max=Math.max(...rows.map(r=>r.value),0.0001);
+  c.font='10px '+MONO;c.fillStyle='#67788f';
+  for(let i=0;i<=3;i++){
+    const y=pad.t+(H-pad.t-pad.b)*i/3;
+    c.strokeStyle='#1d242e';c.beginPath();c.moveTo(pad.l,y);c.lineTo(W-pad.r,y);c.stroke();
+    c.textAlign='right';c.fillText((max*(1-i/3)).toFixed(max<10?1:0),pad.l-6,y+3);
+  }
+  const n=rows.length,slot=(W-pad.l-pad.r)/n,barW=Math.max(3,Math.min(34,slot*0.6));
+  rows.forEach((r,i)=>{
+    const x=pad.l+slot*i+slot/2,h=Math.max(1,r.value/max*(H-pad.t-pad.b));
+    c.fillStyle=r.color||'#c8492f';c.globalAlpha=.85;c.fillRect(x-barW/2,H-pad.b-h,barW,h);c.globalAlpha=1;
+    if(r.top!=null){c.fillStyle='#cfd8e4';c.font='9.5px '+MONO;c.textAlign='center';c.fillText(fmt(r.top),x,H-pad.b-h-5);}
+    c.fillStyle='#8b98ab';c.font=(n>16?'9px':'10.5px')+FONT;c.textAlign='center';
+    c.fillText(r.label,x,H-pad.b+13);
+    if(r.sub){c.fillStyle='#5d6d82';c.font='9px '+MONO;c.fillText(r.sub,x,H-pad.b+24);}
+  });
+  c.strokeStyle='#26303d';c.beginPath();c.moveTo(pad.l,pad.t);c.lineTo(pad.l,H-pad.b);c.lineTo(W-pad.r,H-pad.b);c.stroke();
+}
+
+async function runWord(){
+  const w=document.getElementById('wTerm').value.trim();
+  if(!w)return;
+  WTERM=w;
+  document.getElementById('wordNote').textContent='查询中…';
+  const d=await api('/api/dist?q='+encodeURIComponent(w));
+  if(!d||d.error){
+    document.getElementById('wordNote').innerHTML='<span class="err">'+(d&&d.error?d.error:'统计库载入失败')+'</span>';
+    return;
+  }
+  WD=d;renderWord(d);
+}
+
+function renderWord(d){
+  const best=d.best_vol;
+  document.getElementById('wordNote').innerHTML=
+    `归一形式 <b>${d.norm}</b>${d.homograph?' · 同形实词：仅计非句首大写形态（小写虚词已剔除）':''}`+
+    (d.total?'':' · <span class="err">库中无此词形，下列为相近词形</span>');
+  document.getElementById('wordSum').innerHTML=[
+    [fmt(d.total),'全库正文次数'],[fmt(d.total_tokens),'正文总词次'],[d.hit_vols+' / '+d.all_vols,'命中卷数'],
+    [d.per10k.toFixed(2),'全库每万词'],[best?best.per10k.toFixed(1):'—','最高密度（每万词）'],[best?best.id.replace('MEGA2-',''):'—','密度最高卷']
+  ].map(([v,k])=>`<div class="kpi"><div class="v">${v}</div><div class="k">${k}</div></div>`).join('');
+
+  // 分部
+  const ps=(d.parts||[]).filter(p=>p.n>0);
+  drawHBars('wPartCv',ps.map(p=>({label:PART_S[p.part]||p.name,value:p.n,color:PART_C[p.part]||'#888',
+    txt:fmt(p.n)+'  '+p.share.toFixed(1)+'%'})),{left:110,right:110,labelLen:12});
+  document.getElementById('wPartLg').innerHTML=(d.parts||[]).map(p=>
+    `<span><i style="background:${PART_C[p.part]||'#888'}"></i>${PART_S[p.part]||p.name} ${fmt(p.n)} 次 · ${p.per10k.toFixed(2)} /万 · 命中 ${p.hit}/${p.vols} 卷</span>`).join('');
+
+  // 年代
+  drawVCols('wDecCv',(d.decades||[]).filter(x=>x.vols>0).map(x=>({
+    label:x.y+'s',value:x.per10k,top:x.n,color:'#3f6f9f'})),{H:190});
+
+  // 分卷
+  renderVolChart();
+  const maxN=Math.max(...(d.vols||[]).map(v=>v.n),1);
+  document.getElementById('wordVol').innerHTML=
+    '<tr><th>卷</th><th>部</th><th class="num">年代</th><th class="num">次数</th><th class="num">每万词</th><th class="num">占比</th><th style="width:18%">相对量</th><th>标题</th></tr>'+
+    (d.vols||[]).map(v=>`<tr class="wrow" data-vol="${v.id}">
+      <td style="font-family:var(--mono);font-size:11.5px">${v.id}</td>
+      <td><span class="tag t${v.part}">${v.part}</span></td>
+      <td class="num">${v.y0||'?'}–${v.y1||'?'}</td>
+      <td class="num" style="color:var(--fg)">${fmt(v.n)}</td>
+      <td class="num">${v.per10k.toFixed(1)}</td>
+      <td class="num">${v.share.toFixed(1)}%</td>
+      <td><div class="bar" style="width:${v.n/maxN*100}%"></div></td>
+      <td class="small">${v.title}</td></tr>`).join('');
+  document.getElementById('wVolNote').textContent=`命中 ${d.hit_vols} 卷，合计 ${fmt(d.total)} 次`;
+
+  // 同前缀词形
+  const vars=(d.variants||[]).filter(x=>x.w!==d.norm).slice(0,20);
+  document.getElementById('wordVar').innerHTML=vars.length
+    ? '<span class="small" style="margin-right:4px">同前缀词形（点击切换）：</span>'+vars.map(x=>
+        `<span class="chip" data-w="${x.w}">${x.w}<b style="opacity:.55;font-weight:400"> ${x.n}</b></span>`).join('')
+    : '';
+  document.querySelectorAll('#wordVar .chip').forEach(ch=>ch.onclick=()=>{
+    document.getElementById('wTerm').value=ch.dataset.w;runWord();});
+}
+
+function renderVolChart(){
+  if(!WD)return;
+  const key=document.getElementById('wSort').value;
+  const topN=+document.getElementById('wTopN').value;
+  const all=WD.vols||[];
+  const rows=all.slice().sort((a,b)=>b[key]-a[key]).slice(0,topN);
+  const vt=key==='n'?(r=>fmt(r.n)+'  '+r.per10k.toFixed(1)+'/万'):(r=>r[key].toFixed(1)+(key==='share'?'%':'/万'));
+  drawHBars('wVolCv',rows.map(r=>({label:r.id.replace('MEGA2-',''),value:r[key],txt:vt(r),
+    color:PART_C[r.part]||'#888'})),{left:74,right:118,rowH:20,gap:7,labelLen:12});
+  const rest=all.length-rows.length;
+  document.getElementById('wVolNote').textContent=
+    `命中 ${all.length} 卷，合计 ${fmt(WD.total)} 次`+(rest>0?`；图外另有 ${rest} 卷`:'');
+}
+
+function exportCsv(){
+  if(!WD)return;
+  const head=['卷','部','年代起','年代止','标题','次数','词次','每万词','占比%'];
+  const lines=[head.join(',')].concat((WD.vols||[]).map(v=>[
+    v.id,v.part,v.y0||'',v.y1||'', '"'+String(v.title).replace(/"/g,'""')+'"',v.n,v.tokens,v.per10k,v.share
+  ].join(',')));
+  const blob=new Blob(['\ufeff'+lines.join('\r\n')],{type:'text/csv;charset=utf-8'});
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(blob);
+  a.download='词频分布_'+(WD.norm||'term')+'.csv';
+  document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(a.href);
+}
+
+// ---------- 数据说明
+function drawData(){
+  const rows=[['volume',57,'卷元数据'],['doc_stats',57,'每卷 tokens / types / 正文词次'],
+    ['term_freq',595691,'正文词频（n ≥ 2）'],['term_pol',87177,'正/负引述频次'],
+    ['cooc',22315,'同页共现'],['bigram',17093,'二元组'],['term_year',647,'5 年档分布']];
+  const t=document.getElementById('dataStat');
+  if(!t)return;
+  t.innerHTML='<tr><th>表</th><th class="num">行数</th><th>内容</th></tr>'+
+    rows.map(r=>`<tr><td style="font-family:var(--mono)">${r[0]}</td><td class="num">${fmt(r[1])}</td><td class="small">${r[2]}</td></tr>`).join('');
+}
+
+// ---------- 初始化
+function init(){
+  const years=[...new Set(D.docs.map(d=>d.y0).filter(Boolean))].sort((a,b)=>a-b);
+  if($('#fYear')) $('#fYear').innerHTML='<option value="">全部年代</option>'+years.map(y=>`<option value="${y}">${y}</option>`).join('');
+  const preset=['mehrwert','arbeit','kapital','krise','entfremdung','dialektik','ideologie','abstraktion'];
+  $('#cPreset').innerHTML=preset.map(w=>`<span class="chip" data-w="${w}">${w}</span>`).join('');
+  document.querySelectorAll('#cPreset .chip').forEach(ch=>ch.onclick=()=>{
+    const v=$('#cIn').value.split(/[,，\s]+/).filter(Boolean);
+    if(v.includes(ch.dataset.w)){ch.classList.remove('on');$('#cIn').value=v.filter(x=>x!==ch.dataset.w).join(', ');}
+    else{ch.classList.add('on');$('#cIn').value=[...v,ch.dataset.w].join(', ');}
+    drawCurve();
+  });
+  $('#cIn').value='mehrwert, arbeit, krise, kapital';
+  $('#bRank').onclick=drawRank; $('#bRupt').onclick=drawRupture; $('#bCurve').onclick=drawCurve;
+  $('#gFilter').addEventListener('input',drawGlossary);
+  $('#bNet').onclick=drawNet; $('#bCmp').onclick=runCmp;
+  if($('#bWord')) $('#bWord').onclick=runWord;
+  if($('#wTerm')) $('#wTerm').addEventListener('keydown',e=>{if(e.key==='Enter')runWord();});
+  if($('#wSort')) $('#wSort').onchange=renderVolChart;
+  if($('#wTopN')) $('#wTopN').onchange=renderVolChart;
+  if($('#bCsv')) $('#bCsv').onclick=exportCsv;
+  $('#cIn').addEventListener('keydown',e=>{if(e.key==='Enter')drawCurve();});
+  initCmp(); drawOverview(); drawRank(); drawCurve(); drawData();
+  const q0=new URLSearchParams(location.search).get('q');
+  if(q0){ $('#wTerm').value=q0; runWord(); }
+  window.addEventListener('resize',()=>{drawOverview();});
+}
+init();
+</script>
+</body>
+</html>
