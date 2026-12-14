@@ -1,6 +1,6 @@
 # tfs-console · MEGA2 文本学词频统计台
 
-把 MEGA2（Marx-Engels-Gesamtausgabe）第 I / II / IV 部分影印本转成可计量的词频统计库，并配一个可离线运行的浏览器控制台。方法论参照张一兵《回到马克思》第四版序言所标示的文本学路径。
+把 MEGA2（Marx-Engels-Gesamtausgabe）第 I / II / IV 部分影印本转成可计量的词频统计库，并配一个可离线运行的浏览器控制台。方法论参照张一兵《回到马克思》序言所标示的文本学路径。
 
 **在线控制台**：https://wuqiuredmount.github.io/tfs-console/web/
 
